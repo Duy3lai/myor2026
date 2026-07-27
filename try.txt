@@ -1,0 +1,173 @@
+// ============================================================
+// GRobot — Line Follower (full scenarios + timed follow + junction)
+// ============================================================
+
+let thời_gian_ngừng_bám_line = 0
+
+// ── LINE FOLLOWING — all 4-sensor scenarios ───────────────────
+function do_line() {
+    let detect = grobot.ls_state_picker_(LineSensorState.DetectLine)
+
+    let c1 = grobot.GetFL5Channel("tag_g14", FL5Channel.Channel1)
+    let c2 = grobot.GetFL5Channel("tag_g14", FL5Channel.Channel2)
+    let c3 = grobot.GetFL5Channel("tag_g14", FL5Channel.Channel3)
+    let c4 = grobot.GetFL5Channel("tag_g14", FL5Channel.Channel4)
+
+    let on1 = (c1 == detect)
+    let on2 = (c2 == detect)
+    let on3 = (c3 == detect)
+    let on4 = (c4 == detect)
+
+    // 1111 — straight
+    if (on1 && on2 && on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 80, 80)
+    }
+    // 0110 — centered on middle pair
+    else if (!on1 && on2 && on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 80, 80)
+    }
+
+    // ── slight right ──
+    // 0111 — C1 off, C2 C3 C4 on
+    else if (!on1 && on2 && on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 80, 70)
+    }
+    // 1011
+    else if (on1 && !on2 && on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 80, 72)
+    }
+
+    // ── slight left ──
+    // 1110 — C4 off, C1 C2 C3 on
+    else if (on1 && on2 && on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 70, 80)
+    }
+    // 1101
+    else if (on1 && on2 && !on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 72, 80)
+    }
+
+    // ── moderate right ──
+    // 0011
+    else if (!on1 && !on2 && on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 85, 60)
+    }
+    // 0101
+    else if (!on1 && on2 && !on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 80, 65)
+    }
+
+    // ── moderate left ──
+    // 1100
+    else if (on1 && on2 && !on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 60, 85)
+    }
+    // 1010
+    else if (on1 && !on2 && on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 65, 80)
+    }
+
+    // ── sharp right ──
+    // 0001
+    else if (!on1 && !on2 && !on3 && on4) {
+        grobot.grobot_motor_both("tag_g12", 90, 50)
+    }
+    // 0010
+    else if (!on1 && !on2 && on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 85, 55)
+    }
+
+    // ── sharp left ──
+    // 1000
+    else if (on1 && !on2 && !on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 50, 90)
+    }
+    // 0100
+    else if (!on1 && on2 && !on3 && !on4) {
+        grobot.grobot_motor_both("tag_g12", 55, 85)
+    }
+
+    // 0000 — lost line
+    else if (!on1 && !on2 && !on3 && !on4) {
+        grobot.GRobot_Stop("tag_g5")
+        grobot.GRobot_RotateLeft_("tag_g6", 60)
+    }
+
+    else {
+        grobot.grobot_motor_both("tag_g12", 75, 75)
+    }
+}
+
+// ── BÁM LINE TRONG THỜI GIAN (Follow line for a duration) ─────
+function bám_line_trong_thời_gian(thời_gian: number) {
+    // Time configuration
+    if (thời_gian > 1) {
+        thời_gian_ngừng_bám_line = input.runningTime() + thời_gian
+    } else {
+        thời_gian_ngừng_bám_line = 0
+    }
+
+    // LED indicator — off/black, then white at position 0
+    led.setPixelColor(1, 0x000000)
+    led.setPixelColor(0, 0xffffff)
+
+    while (true) {
+        // Timeout check — stop when duration expires
+        if (thời_gian_ngừng_bám_line != 0 && input.runningTime() >= thời_gian_ngừng_bám_line) {
+            grobot.GRobot_Stop("tag_g5")
+            break
+        }
+
+        // 5-channel switch trigger (Channel 5) — stop on switch press
+        if (grobot.GetFL5Channel("tag_g14", FL5Channel.Channel5) == 1) {
+            grobot.GRobot_Stop("tag_g5")
+            break
+        }
+
+        do_line()
+    }
+}
+
+// ── MAIN PROGRAM — forever loop ───────────────────────────────
+forever(function () {
+    let detect = grobot.ls_state_picker_(LineSensorState.DetectLine)
+
+    // If C1, C2, C3, C4 all detect line → junction / cross maneuver
+    if (grobot.GetFL5Channel_B("tag_g15",
+        detect, detect, detect, detect)) {
+
+        pause(100)
+
+        // Wait until Channel 2 reads 0
+        pauseUntil(function () {
+            return grobot.GetFL5Channel("tag_g14", FL5Channel.Channel2) == 0
+        })
+
+        pause(100)
+
+        // Rotate right at power 50
+        grobot.GRobot_RotateRight_("tag_g7", 50)
+
+        // Wait until Channel 3 reads 1
+        pauseUntil(function () {
+            return grobot.GetFL5Channel("tag_g14", FL5Channel.Channel3) == 1
+        })
+
+        pause(100)
+
+        // Wait until Channel 3 returns to 0
+        pauseUntil(function () {
+            return grobot.GetFL5Channel("tag_g14", FL5Channel.Channel3) == 0
+        })
+
+        // Resume forward at power 60
+        grobot.GRobot_Foward("tag_g1", 60)
+
+    } else {
+        // Normal line following — one correction step per loop
+        do_line()
+    }
+})
+
+// Call this when you want timed line follow, e.g. bám_line_trong_thời_gian(5000)
+// Pass thời_gian > 1 (ms) to auto-stop; pass 0 or 1 to follow until switch (Ch5)
