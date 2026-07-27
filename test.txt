@@ -1,0 +1,45 @@
+grobot.GRobot_Foward("tag_g1", 80)
+grobot.GRobot_Foward_ms("tag_g2", 80, 1000)
+grobot.GRobot_Back_ms("tag_g4", 80, 1000)
+grobot.GRobot_RotateLeft_("tag_g6", 80)
+grobot.GRobot_TurnLeft_("tag_g8", 80)
+grobot.grobot_motor_both("tag_g12", 0, 0)
+grobot.GRobot_motor_2_("tag_g11", 80)
+grobot.GetFL5Channel("tag_g14", FL5Channel.Channel1)
+grobot.ls_state_picker_(LineSensorState.DetectLine)
+grobot.GetFL5Channel_B("tag_g15", grobot.ls_state_picker_(LineSensorState.DetectLine), grobot.ls_state_picker_(LineSensorState.DetectLine), grobot.ls_state_picker_(LineSensorState.DetectLine), grobot.ls_state_picker_(LineSensorState.DetectLine))
+grobot.grobot_go_distance(Direction.Forward, 10)
+grobot.grobot_rotate_angle(90)
+grobot.GRobot_Stop("tag_g5")
+actuator.output_servo_setangle("tag_servo", [["Heheheh","WWW"]], 90)
+actuator.output_servo360_setangle("tag_servo_360", [["Heheheh","WWW"]], ServoDirection.ClockWise, 0)
+forever(function() {
+    
+})
+pause(100)
+pauseUntil(() => true)
+while (true) {
+
+    
+}
+for (let i = 0; i < 5; i++) {
+    
+}
+if (true) {
+    
+}
+doSomething()
+function doSomething() {
+    
+}
+
+item += 1
+let item: number
+item = 0
+if (true) {
+    
+} else {
+    
+}
+true && true
+1 + 1
